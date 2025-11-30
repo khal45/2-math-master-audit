@@ -38,6 +38,8 @@ library MathMasters {
         assembly {
             // Equivalent to `require(y == 0 || x <= type(uint256).max / y)`.
             if mul(y, gt(x, div(not(0), y))) {
+                // @audit low This will revert with a blank message because you are storing the error message in the free memeory pointer
+                // @audit info wrong function selctor should be 0xa56044f7
                 mstore(0x40, 0xbac65e5b) // `MathMasters__MulWadFailed()`.
                 revert(0x1c, 0x04)
             }
@@ -51,11 +53,26 @@ library MathMasters {
         assembly {
             // Equivalent to `require(y == 0 || x <= type(uint256).max / y)`.
             if mul(y, gt(x, div(not(0), y))) {
+                // @audit low This will revert with a blank message because you are storing the error message in the free memeory pointer
+                // @audit info wrong function selctor should be 0xa56044f7
                 mstore(0x40, 0xbac65e5b) // `MathMasters__MulWadFailed()`.
                 revert(0x1c, 0x04)
             }
-            if iszero(sub(div(add(z, x), y), 1)) { x := add(x, 1) }
-            z := add(iszero(iszero(mod(mul(x, y), WAD))), div(mul(x, y), WAD))
+            // e adding 1 to x if (0 + x/y) -1 == 0
+            // @audit high this block is wrong and not needed
+            if iszero(
+                sub(
+                    div(add(z, x), y), // iszero ((0 + x / y) - 1)
+                    1
+                )
+            ) { x := add(x, 1) }
+
+            z := add(
+                iszero(
+                    iszero(mod(mul(x, y), WAD)) // x * y % 1e18 -> remainder
+                ), // checking if it divides evenly
+                div(mul(x, y), WAD)
+            )
         }
     }
 
